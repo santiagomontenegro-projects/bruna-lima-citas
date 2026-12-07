@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2b1d1a">
+<title>Agenda · Bruna Lima</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3e4df,#1d1412);--card:light-dark(#fbf4f1,#291d1a);--ink:light-dark(#2b1d1a,#f4e6e1);--mut:light-dark(#7d6560,#bfa59e);--rose:light-dark(#b0677a,#e3a0b0);--cacao:light-dark(#2b1d1a,#f4e6e1);--onC:light-dark(#f8ece8,#1d1412);--gold:light-dark(#b38b52,#d8b77e);--line:light-dark(#e3cdc6,#3e2c28)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.55 Jost,system-ui,sans-serif}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+em{font-style:italic;font-weight:400;color:var(--rose)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(4.5vw,16px) 40px}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
+header h1{font-size:38px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.card h2{font-size:26px;margin-bottom:6px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 10px}
+input{width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1 1 150px;width:auto}
+.btn{min-height:44px;padding:0 16px;border-radius:30px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
+.btn.main{background:var(--cacao);color:var(--onC);border-color:var(--cacao)}
+.btn.wa{background:#1f8f5a;border-color:#1f8f5a;color:#fff}
+.btn.no{color:#c2475c}
+.c{padding:14px 0;border-bottom:1px solid var(--line)}.c:last-child{border-bottom:0}
+.c .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.c .tt{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:500}
+.c .h{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.c .d{color:var(--mut);font-size:14px;margin:2px 0 8px;overflow-wrap:anywhere}
+.tag{font-size:12px;padding:2px 10px;border-radius:20px;background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.tag.confirmada{background:color-mix(in srgb,#1f8f5a 20%,transparent)}
+.tag.bloqueo{background:var(--line)}
+.dayh{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:21px;color:var(--rose);margin:14px 0 0}
+.dayh::first-letter{text-transform:uppercase}
+.empty{color:var(--mut);font-size:14px}
+.err{color:#c2475c;font-size:14px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Agenda de <em>Bruna</em></h1><button class="btn hide" id="out">Salir</button></header>
+
+  <section class="card" id="login">
+    <h2>Entrar</h2>
+    <p class="hint">Escribe la clave del estudio (ADMIN_KEY). Se queda guardada en este dispositivo.</p>
+    <div class="row"><input id="key" type="password" autocomplete="current-password" placeholder="Clave del estudio"><button class="btn main" id="enter">Entrar</button></div>
+    <p class="err" id="lerr"></p>
+  </section>
+
+  <div id="app" class="hide">
+    <section class="card"><h2>Solicitudes <em>pendientes</em></h2><p class="hint">Acepta para apuntarla en tu calendario y enviar la confirmación por email.</p><div id="pend"></div></section>
+    <section class="card"><h2>Próximas <em>citas</em></h2><div id="conf"></div></section>
+    <section class="card"><h2>Bloquear <em>agenda</em></h2>
+      <p class="hint">Vacaciones, formación o una boda fuera: ese tiempo deja de aparecer en la web.</p>
+      <div class="row"><input id="bd" type="date" aria-label="Día"><input id="bi" type="time" aria-label="Desde"><input id="bf" type="time" aria-label="Hasta"></div>
+      <div class="row" style="margin-top:8px"><input id="bm" placeholder="Motivo (opcional)"><button class="btn main" id="block">Bloquear</button></div>
+      <p class="hint" id="bmsg" style="margin-top:8px">Sin horas, se bloquea el día entero.</p>
+    </section>
+  </div>
+</div>
+<script>
+{
+const API=(window.BL_CONFIG||{}).API_URL||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fmtDay=s=>parse(s).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+const digits=t=>{let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9)d='34'+d;return d};
+const wa=(tel,msg)=>digits(tel).length>=10?'https://wa.me/'+digits(tel)+'?text='+encodeURIComponent(msg):'';
+let K='';try{K=localStorage.getItem('bl-key')||''}catch(e){}
+let citas=[];
+
+async function get(){const r=await fetch(API+'?a=panel&k='+encodeURIComponent(K));const j=await r.json();if(!j.ok)throw new Error(j.error);return j}
+async function post(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:K},b))});const j=await r.json();if(!j.ok)throw new Error(j.error);return j}
+
+function item(c,acts){return `<div class="c"><div class="top"><span class="tt">${esc(c.servicio)}</span><span class="h">${hm(c.inicio)}–${hm(c.fin)}</span></div>
+ <div class="d"><span class="tag ${esc(c.estado)}">${esc(c.estado)}</span> ${esc(c.nombre)}${c.telefono?' · '+esc(c.telefono):''}${c.email?' · '+esc(c.email):''}${c.direccion?'<br>📍 '+esc(c.direccion):''}${c.nota?'<br>📝 '+esc(c.nota):''}</div>
+ <div class="row">${acts}</div></div>`}
+function render(){
+ const sorted=citas.slice().sort((a,b)=>(a.dia+pad(a.inicio)).localeCompare(b.dia+pad(b.inicio)));
+ const pend=sorted.filter(c=>c.estado==='pendiente');
+ $('#pend').innerHTML=pend.length?pend.map(c=>`<p class="dayh">${esc(fmtDay(c.dia))}</p>`+item(c,`<button class="btn main" data-ok="${esc(c.id)}">Aceptar</button><button class="btn no" data-no="${esc(c.id)}">Rechazar</button>${wa(c.telefono,'Hola '+c.nombre+', ')?`<a class="btn wa" target="_blank" rel="noopener" href="${esc(wa(c.telefono,'Hola '+c.nombre+', soy Bruna. '))}">WhatsApp</a>`:''}`)).join(''):'<p class="empty">No hay solicitudes pendientes.</p>';
+ let last='',h='';
+ for(const c of sorted.filter(c=>c.estado==='confirmada'||c.estado==='bloqueo')){
+  if(c.dia!==last){h+=`<p class="dayh">${esc(fmtDay(c.dia))}</p>`;last=c.dia}
+  const rec=wa(c.telefono,`Hola ${c.nombre}, te recuerdo tu cita de ${c.servicio} el ${fmtDay(c.dia)} a las ${hm(c.inicio)}. ¡Te espero! Bruna`);
+  h+=item(c,`${rec?`<a class="btn wa" target="_blank" rel="noopener" href="${esc(rec)}">Recordar por WhatsApp</a>`:''}<button class="btn no" data-x="${esc(c.id)}">${c.estado==='bloqueo'?'Desbloquear':'Cancelar'}</button>`)}
+ $('#conf').innerHTML=h||'<p class="empty">No hay citas próximas.</p>';
+}
+async function load(){try{const j=await get();citas=j.citas||[];$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#out').classList.remove('hide');render()}
+ catch(e){$('#login').classList.remove('hide');$('#app').classList.add('hide');$('#lerr').textContent=K?e.message||'No se pudo entrar':''}}
+$('#enter').addEventListener('click',()=>{K=$('#key').value.trim();try{localStorage.setItem('bl-key',K)}catch(e){}load()});
+$('#key').addEventListener('keydown',e=>{if(e.key==='Enter')$('#enter').click()});
+$('#out').addEventListener('click',()=>{K='';try{localStorage.removeItem('bl-key')}catch(e){}location.reload()});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-ok],[data-no],[data-x]');if(!b)return;
+ if(b.dataset.x&&!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Cancelar'},3000);return}
+ b.disabled=true;
+ try{
+  if(b.dataset.ok||b.dataset.no){const j=await post({a:'decidir',id:b.dataset.ok||b.dataset.no,d:b.dataset.ok?'ok':'no'});
+   if(j.wa){const a=document.createElement('a');a.className='btn wa';a.href=j.wa;a.target='_blank';a.rel='noopener';a.textContent='Avisar por WhatsApp';b.parentNode.replaceWith(a)}}
+  else await post({a:'cancelar',id:b.dataset.x});
+  setTimeout(load,1500);
+ }catch(er){b.disabled=false;b.textContent='Error, reintenta'}
+});
+$('#block').addEventListener('click',async()=>{
+ const d=$('#bd').value;if(!d){$('#bmsg').textContent='Elige un día.';return}
+ const t=v=>v?(+v.slice(0,2))*60+(+v.slice(3,5)):null;
+ try{await post({a:'bloquear',dia:d,inicio:t($('#bi').value),fin:t($('#bf').value),motivo:$('#bm').value.trim()});$('#bmsg').textContent='Bloqueado.';load()}
+ catch(er){$('#bmsg').textContent=er.message}
+});
+if(!/^https:/.test(API)){$('#lerr').textContent='Falta configurar API_URL.'}else if(K)load();
+}
+</script>
+</body>
+</html>

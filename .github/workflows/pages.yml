@@ -1,0 +1,42 @@
+name: Publicar web en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inyectar configuración (variables del repositorio)
+        env:
+          API_URL: ${{ vars.API_URL }}
+          STUDIO_WA: ${{ vars.STUDIO_WA }}
+        run: |
+          sed -i "s#__API_URL__#${API_URL}#; s#__STUDIO_WA__#${STUDIO_WA}#" web/config.js
+          # nueva versión de caché para que los móviles reciban los cambios
+          sed -i "s#const C = 'bl-v1'#const C = 'bl-${GITHUB_SHA::7}'#" web/sw.js
+          grep -E "API_URL|STUDIO_WA" web/config.js | head -2
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4
