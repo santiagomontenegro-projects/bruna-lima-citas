@@ -1,7 +1,7 @@
 // Ajustes del estudio. GitHub Actions sustituye __API_URL__ y __STUDIO_WA__ al publicar
 // (variables del repositorio API_URL y STUDIO_WA). También puedes escribirlos aquí a mano.
 window.BL_CONFIG = {
-  API_URL: '__API_URL__',      // URL /exec del despliegue de Apps Script
+  API_URL: 'https://script.google.com/macros/s/AKfycbxyhvtKOeVTx62qgHhXsC_2KZ4j4gb_-4wFEWfbbqwNC5deD_UAbUqkkfyg2-capDSZ/exec',      // URL /exec del despliegue de Apps Script
   STUDIO_WA: '__STUDIO_WA__',  // WhatsApp del estudio, p. ej. 34600000000
   // Servicios: los ids deben coincidir con SERVICIOS en apps-script/Code.gs
   SERVICIOS: [
